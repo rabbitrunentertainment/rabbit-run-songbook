@@ -968,6 +968,54 @@
       opacity: .65;
       cursor: default;
     }
+    .manual-singer-control {
+      max-width: 1100px;
+      margin: 0 auto 14px;
+      text-align: center;
+    }
+    #showAddSingerButton, #confirmAddSingerButton {
+      background: #8b48f7;
+      color: white;
+      font-weight: 800;
+      padding: 11px 20px;
+      border: 1px solid #a78bfa;
+      border-radius: 9px;
+    }
+    #addSingerForm {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 10px auto 0;
+    }
+    #addSingerForm[hidden] { display: none; }
+    #newSingerName {
+      min-width: 0;
+      width: min(280px, 100%);
+      padding: 10px 12px;
+      border: 1px solid #a78bfa;
+      border-radius: 8px;
+      background: #111827;
+      color: white;
+      font-size: 16px;
+      box-sizing: border-box;
+    }
+    #cancelAddSingerButton {
+      background: #374151;
+      color: white;
+      border-radius: 8px;
+      padding: 10px 14px;
+    }
+    #addSingerStatus {
+      margin: 6px auto 0;
+      color: #e9d5ff;
+      font-size: 15px;
+    }
+    #confirmAddSingerButton:disabled, #cancelAddSingerButton:disabled {
+      opacity: .6;
+      cursor: wait;
+    }
     #rotationSaveStatus {
       color: #fde68a;
       font-size: 12px;
@@ -1097,6 +1145,16 @@
     </div>
 
     <div class="rotation-toolbar"><button id="setRotationButton" type="button" onclick="setRotation()" disabled>SET ROTATION</button><span id="rotationSaveStatus" role="status" aria-live="polite">Rotation saved</span></div>
+
+    <div class="manual-singer-control">
+      <button id="showAddSingerButton" type="button" aria-expanded="false" aria-controls="addSingerForm">+ Add Singer</button>
+      <form id="addSingerForm" hidden>
+        <input id="newSingerName" type="text" placeholder="Singer name" aria-label="Singer name" maxlength="100" required autocomplete="off">
+        <button id="confirmAddSingerButton" type="submit">Add to Rotation</button>
+        <button id="cancelAddSingerButton" type="button">Cancel</button>
+      </form>
+      <div id="addSingerStatus" role="status" aria-live="polite"></div>
+    </div>
 
     <div id="requests">
       Loading requests...
@@ -4164,17 +4222,17 @@
       const key = singer.key;
       const open = expandedSongQueues.has(key);
       return `<div class="extra-songs">
-        <button class="song-queue-toggle" onclick='toggleSongQueue(${JSON.stringify(key)})'>
+        <button class="song-queue-toggle" onclick='toggleSongQueue(${escapeHtml(JSON.stringify(key))})'>
           ${open ? 'Hide' : 'View / Change'} ${tracks.length} requested ${tracks.length === 1 ? 'song' : 'songs'}
         </button>
       </div>${open ? `<div class="song-queue-panel">
         <div style="color:#d8b4fe;font-weight:bold;margin-bottom:5px">Requested songs (top song is next)</div>
         ${tracks.map((track,i) => `<div class="song-queue-row">
           <span class="song-queue-name">${i+1}. ${escapeHtml(track.song_title)} <span style="color:#94a3b8">— ${escapeHtml(track.artist)}</span>${track.status === 'up_next' ? ' <b style="color:#f9a8d4">UP NEXT</b>' : ''}</span>
-          <button title="Move song earlier" ${i===0?'disabled':''} onclick='reorderSingerSong(${JSON.stringify(key)},${i},-1)'>↑</button>
-          <button title="Move song later" ${i===tracks.length-1?'disabled':''} onclick='reorderSingerSong(${JSON.stringify(key)},${i},1)'>↓</button>
-          ${i>0 ? `<button class="song-queue-next" onclick='reorderSingerSong(${JSON.stringify(key)},${i},"first")'>Sing Next</button>` : ''}
-          <button class="song-queue-delete" title="Remove this requested song" onclick='deleteSingerSong(${JSON.stringify(key)},${JSON.stringify(String(track.id))})'>Delete Song</button>
+          <button title="Move song earlier" ${i===0?'disabled':''} onclick='reorderSingerSong(${escapeHtml(JSON.stringify(key))},${i},-1)'>↑</button>
+          <button title="Move song later" ${i===tracks.length-1?'disabled':''} onclick='reorderSingerSong(${escapeHtml(JSON.stringify(key))},${i},1)'>↓</button>
+          ${i>0 ? `<button class="song-queue-next" onclick='reorderSingerSong(${escapeHtml(JSON.stringify(key))},${i},"first")'>Sing Next</button>` : ''}
+          <button class="song-queue-delete" title="Remove this requested song" onclick='deleteSingerSong(${escapeHtml(JSON.stringify(key))},${escapeHtml(JSON.stringify(String(track.id)))})'>Delete Song</button>
         </div>`).join('')}
       </div>` : ''}`;
     }
@@ -4244,7 +4302,7 @@
     }
 
     function singerControlsHtml(singer, request, isUpNext, waitingForSong) {
-      const key = JSON.stringify(singer.key);
+      const key = escapeHtml(JSON.stringify(singer.key));
       const upNextControl = isUpNext
         ? `<button class="current-button" disabled>Up Next</button>`
         : `<button class="up-next-button" onclick="manualUpNext(${request.id})">Up Next</button>`;
@@ -4654,9 +4712,9 @@
                     <button
                       class="left-button"
                       onclick='markSingerLeft(
-                        ${JSON.stringify(
+                        ${escapeHtml(JSON.stringify(
                           singer.key
-                        )}
+                        ))}
                       )'
                     >
                       Left
@@ -4792,9 +4850,7 @@
 
 
                   <div class="song">
-                    ${escapeHtml(
-                      request.song_title
-                    )}
+                    ${isWaitingForSong(request) ? "Waiting for next song" : escapeHtml(request.song_title)}
                   </div>
 
 
@@ -4825,9 +4881,9 @@
                     <button
                       class="resume-button"
                       onclick='resumeSinger(
-                        ${JSON.stringify(
+                        ${escapeHtml(JSON.stringify(
                           singer.key
-                        )}
+                        ))}
                       )'
                     >
                       Resume
@@ -4840,9 +4896,9 @@
                     <button
                       class="left-button"
                       onclick='markSingerLeft(
-                        ${JSON.stringify(
+                        ${escapeHtml(JSON.stringify(
                           singer.key
-                        )}
+                        ))}
                       )'
                     >
                       Left
@@ -5809,6 +5865,103 @@
     }
 
 
+    /* KJ-only manual singer entry, using the same reserved slot already
+       understood by the KJ rotation and TV. No song or device ID required. */
+    let addingManualSinger = false;
+
+    function toggleAddSingerForm(open, clearStatus = true) {
+      if (addingManualSinger) return;
+      const form = document.getElementById('addSingerForm');
+      const field = document.getElementById('newSingerName');
+      const button = document.getElementById('showAddSingerButton');
+      form.hidden = !open;
+      button.setAttribute('aria-expanded', String(open));
+      if (clearStatus) document.getElementById('addSingerStatus').textContent = '';
+      if (open) field.focus();
+      else { field.value = ''; button.focus(); }
+    }
+
+    async function addManualSinger(event) {
+      event.preventDefault();
+      if (addingManualSinger) return;
+      const field = document.getElementById('newSingerName');
+      const status = document.getElementById('addSingerStatus');
+      const submit = document.getElementById('confirmAddSingerButton');
+      const cancel = document.getElementById('cancelAddSingerButton');
+      const name = field.value.trim();
+      const key = singerKey({singer_name: name});
+      if (!name || !key || key === SETTINGS_SINGER.toLowerCase() || name.length > 100) {
+        status.textContent = 'Enter a valid singer name.';
+        return;
+      }
+      if (!accessToken) {
+        status.textContent = 'Sign in to add a singer.';
+        return;
+      }
+      if (rotationDirty || rotationSaveBusy) {
+        status.textContent = 'Save your rotation changes before adding a singer.';
+        return;
+      }
+      addingManualSinger = true;
+      submit.disabled = cancel.disabled = field.disabled = true;
+      status.textContent = 'Adding singer...';
+      let saved = false;
+      try {
+        const data = await fetchRequests();
+        const existing = data.filter(request =>
+          isCurrentKaraokeNight(request) && singerKey(request) === key);
+        if (existing.some(isActive)) {
+          status.textContent = name + ' is already in the rotation. Use + Song to add a song.';
+          return;
+        }
+        if (existing.some(isPaused)) {
+          status.textContent = name + ' is paused. Resume them from Paused Singers.';
+          return;
+        }
+        if (existing.some(request => request.status === 'final3_hold')) {
+          status.textContent = name + ' already has a held request. Check Final 3 before adding.';
+          return;
+        }
+        const response = await fetch(`${SUPABASE_URL}/rest/v1/requests`, {
+          method: 'POST',
+          headers: {...apiHeaders(true), Prefer: 'return=representation'},
+          body: JSON.stringify({
+            singer_name: name,
+            song_title: WAITING_FOR_SONG_TITLE,
+            artist: 'Waiting for next song',
+            status: 'waiting'
+          })
+        });
+        if (!response.ok) {
+          const details = await response.text();
+          console.error('Add singer failed:', details);
+          throw new Error('Could not save the singer. Please try again.');
+        }
+        const inserted = await response.json();
+        if (!Array.isArray(inserted) || inserted.length !== 1) {
+          throw new Error('The database did not confirm the singer. Check the rotation before retrying.');
+        }
+        saved = true;
+        status.textContent = name + ' added to the rotation. Add a song when ready.';
+        await loadRequests();
+      } catch (error) {
+        console.error('Add singer:', error);
+        status.textContent = saved
+          ? name + ' was saved. Refresh to see the updated rotation.'
+          : (error.message || 'Could not add singer.');
+      } finally {
+        addingManualSinger = false;
+        submit.disabled = cancel.disabled = field.disabled = false;
+        if (saved) toggleAddSingerForm(false, false);
+      }
+    }
+
+    document.getElementById('showAddSingerButton').addEventListener('click', () => {
+      toggleAddSingerForm(document.getElementById('addSingerForm').hidden);
+    });
+    document.getElementById('cancelAddSingerButton').addEventListener('click', () => toggleAddSingerForm(false));
+    document.getElementById('addSingerForm').addEventListener('submit', addManualSinger);
+
     /* Add a single song to the separate, public-readable songbook_additions table.
        Only a signed-in KJ can insert (enforced by Supabase RLS). */
     let addingSongbookSong = false;
@@ -6039,10 +6192,17 @@
         };
         if (source.singer_id) payload.singer_id = source.singer_id;
         if (source.original_name) payload.original_name = source.original_name;
-        const response = await fetch(`${SUPABASE_URL}/rest/v1/requests`, {
-          method: 'POST', headers: {...apiHeaders(true), Prefer: 'return=representation'},
-          body: JSON.stringify(payload)
-        });
+        const reserved = singer.isWaitingForSong ? singer.slotRequest : null;
+        const response = await fetch(
+          reserved
+            ? `${SUPABASE_URL}/rest/v1/requests?id=eq.${encodeURIComponent(reserved.id)}&song_title=eq.${encodeURIComponent(WAITING_FOR_SONG_TITLE)}&status=eq.${encodeURIComponent(reserved.status)}`
+            : `${SUPABASE_URL}/rest/v1/requests`,
+          {
+            method: reserved ? 'PATCH' : 'POST',
+            headers: {...apiHeaders(true), Prefer: 'return=representation'},
+            body: JSON.stringify(reserved ? {song_title: song.title, artist: song.artist} : payload)
+          }
+        );
         if (!response.ok) throw new Error(`Could not save song (${response.status}): ${await response.text()}`);
         const inserted = await response.json();
         if (!Array.isArray(inserted) || inserted.length !== 1) throw new Error('Database did not confirm the new request.');
