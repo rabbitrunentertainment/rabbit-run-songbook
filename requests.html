@@ -970,8 +970,19 @@
     }
     .manual-singer-control {
       max-width: 1100px;
-      margin: 0 auto 14px;
+      margin: 0 auto 10px;
       text-align: center;
+    }
+    .manual-singer-actions {
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .manual-singer-actions > button {
+      border-radius: 9px;
+      padding: 11px 20px;
     }
     #showAddSingerButton, #confirmAddSingerButton {
       background: #8b48f7;
@@ -1001,6 +1012,14 @@
       font-size: 16px;
       box-sizing: border-box;
     }
+    #addSingerOnlyButton {
+      background: #374151;
+      color: white;
+      border: 1px solid #a78bfa;
+      border-radius: 9px;
+      padding: 11px 15px;
+      font-weight: 800;
+    }
     #cancelAddSingerButton {
       background: #374151;
       color: white;
@@ -1012,7 +1031,7 @@
       color: #e9d5ff;
       font-size: 15px;
     }
-    #confirmAddSingerButton:disabled, #cancelAddSingerButton:disabled {
+    #confirmAddSingerButton:disabled, #addSingerOnlyButton:disabled, #cancelAddSingerButton:disabled {
       opacity: .6;
       cursor: wait;
     }
@@ -1146,16 +1165,6 @@
 
     <div class="rotation-toolbar"><button id="setRotationButton" type="button" onclick="setRotation()" disabled>SET ROTATION</button><span id="rotationSaveStatus" role="status" aria-live="polite">Rotation saved</span></div>
 
-    <div class="manual-singer-control">
-      <button id="showAddSingerButton" type="button" aria-expanded="false" aria-controls="addSingerForm">+ Add Singer</button>
-      <form id="addSingerForm" hidden>
-        <input id="newSingerName" type="text" placeholder="Singer name" aria-label="Singer name" maxlength="100" required autocomplete="off">
-        <button id="confirmAddSingerButton" type="submit">Add to Rotation</button>
-        <button id="cancelAddSingerButton" type="button">Cancel</button>
-      </form>
-      <div id="addSingerStatus" role="status" aria-live="polite"></div>
-    </div>
-
     <div id="requests">
       Loading requests...
     </div>
@@ -1242,34 +1251,19 @@
       </div>
 
 
-      <div class="wishlist-control">
-        <button
-          id="wishlistToggleButton"
-          class="wishlist-toggle-button"
-          onclick="toggleWishlistPanel()"
-        >
-          🎵 Song Wishlist
-        </button>
-
-        <button
-          class="wrap-button"
-          onclick="thatsAWrap()"
-        >
-          That's a Wrap
-        </button>
-      </div>
-
-      <div
-        id="wishlistPanel"
-        class="wishlist-panel"
-      >
-        <h2>🎵 Song Wishlist</h2>
-
-        <div id="wishlistList">
-          Loading wishlist...
+      <div class="manual-singer-control">
+        <div class="manual-singer-actions">
+          <button id="showAddSingerButton" type="button" aria-expanded="false" aria-controls="addSingerForm">+ Add Singer</button>
+          <button class="wrap-button" type="button" onclick="thatsAWrap()">That's a Wrap</button>
         </div>
+        <form id="addSingerForm" hidden>
+          <input id="newSingerName" type="text" placeholder="Singer name" aria-label="Singer name" maxlength="100" required autocomplete="off">
+          <button id="confirmAddSingerButton" type="submit">Add Singer &amp; Song</button>
+          <button id="addSingerOnlyButton" type="submit">Add Singer Only</button>
+          <button id="cancelAddSingerButton" type="button">Cancel</button>
+        </form>
+        <div id="addSingerStatus" role="status" aria-live="polite"></div>
       </div>
-
 
       <div class="songbook-manager" id="songbookManager">
         <h2>🎵 Add Song to Songbook</h2>
@@ -1300,6 +1294,27 @@
         </button>
       </div>
 
+
+      <div class="wishlist-control">
+        <button
+          id="wishlistToggleButton"
+          class="wishlist-toggle-button"
+          onclick="toggleWishlistPanel()"
+        >
+          🎵 Song Wishlist
+        </button>
+      </div>
+
+      <div
+        id="wishlistPanel"
+        class="wishlist-panel"
+      >
+        <h2>🎵 Song Wishlist</h2>
+
+        <div id="wishlistList">
+          Loading wishlist...
+        </div>
+      </div>
 
       <div class="signed-in-bar bottom-signout">
         <button
@@ -5887,7 +5902,9 @@
       const field = document.getElementById('newSingerName');
       const status = document.getElementById('addSingerStatus');
       const submit = document.getElementById('confirmAddSingerButton');
+      const only = document.getElementById('addSingerOnlyButton');
       const cancel = document.getElementById('cancelAddSingerButton');
+      const chooseSong = event.submitter?.id !== 'addSingerOnlyButton';
       const name = field.value.trim();
       const key = singerKey({singer_name: name});
       if (!name || !key || key === SETTINGS_SINGER.toLowerCase() || name.length > 100) {
@@ -5903,7 +5920,7 @@
         return;
       }
       addingManualSinger = true;
-      submit.disabled = cancel.disabled = field.disabled = true;
+      submit.disabled = only.disabled = cancel.disabled = field.disabled = true;
       status.textContent = 'Adding singer...';
       let saved = false;
       try {
@@ -5942,7 +5959,7 @@
           throw new Error('The database did not confirm the singer. Check the rotation before retrying.');
         }
         saved = true;
-        status.textContent = name + ' added to the rotation. Add a song when ready.';
+        status.textContent = name + ' added to the rotation.';
         await loadRequests();
       } catch (error) {
         console.error('Add singer:', error);
@@ -5951,8 +5968,12 @@
           : (error.message || 'Could not add singer.');
       } finally {
         addingManualSinger = false;
-        submit.disabled = cancel.disabled = field.disabled = false;
+        submit.disabled = only.disabled = cancel.disabled = field.disabled = false;
         if (saved) toggleAddSingerForm(false, false);
+      }
+
+      if (saved && chooseSong) {
+        await kjOpenSongSearch(key, name);
       }
     }
 
@@ -6146,9 +6167,11 @@
       });
     }
 
-    async function kjOpenSongSearch(key) {
+    async function kjOpenSongSearch(key, name = '') {
       const {overlay, input, results, status} = kjSongSearchElements();
       if (kjSongSearchBusy) return;
+      document.getElementById('kjSongSearchTitle').textContent =
+        name ? 'Add song for ' + name : 'Add song to singer';
       kjSongTargetKey = key;
       input.value = '';
       results.replaceChildren();
