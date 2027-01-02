@@ -1160,6 +1160,49 @@ body.show-6 {
     .up-next-song-note.show {
       display:block;
     }
+
+/* ===== SINGLE TV ROTATION LAYOUT: no zooming or JS widths ===== */
+html, body { width:100%; min-height:100%; overflow-x:hidden !important; }
+body .wrap { position:relative !important; left:auto !important; top:auto !important;
+  transform:none !important; width:96vw !important; max-width:96vw !important;
+  margin:0 auto !important; padding:2px 8px 65px !important; }
+body header { padding-top:0 !important; margin-bottom:3px !important; }
+body h1 { font-size:clamp(38px, 6.5vh, 82px) !important; line-height:1 !important; }
+body .venue-name { font-size:clamp(23px, 3.6vh, 45px) !important; min-height:0 !important; margin-top:0 !important; }
+body .up-next-box { margin:3px auto !important; padding:5px 12px !important; border-width:3px !important; }
+body .up-next-name, body.show-2 .up-next-name, body.show-4 .up-next-name, body.show-6 .up-next-name {
+ font-size:clamp(28px,5vh,55px) !important; line-height:1.04 !important; }
+body .rotation-title { margin:2px 0 !important; }
+body #rotation, body.show-2 #rotation, body.show-4 #rotation, body.show-6 #rotation {
+ width:100% !important; max-width:100% !important; display:grid !important;
+ justify-items:center !important; gap:clamp(3px,.7vh,7px) !important; }
+body #rotation .rotation-row, body #rotation.display-2 .rotation-row,
+body #rotation.display-4 .rotation-row, body #rotation.display-6 .rotation-row,
+body.show-2 #rotation .rotation-row, body.show-4 #rotation .rotation-row,
+body.show-6 #rotation .rotation-row {
+ display:flex !important; justify-content:center !important; align-items:center !important;
+ width:min(65vw, 1050px) !important; max-width:100% !important;
+ min-height:0 !important; padding:clamp(3px,.65vh,7px) 12px !important;
+ margin:0 auto !important; border:2px solid rgba(124,58,237,.78) !important;
+ border-radius:8px !important; background:rgba(15,23,42,.45) !important;
+ box-sizing:border-box !important; }
+body #rotation .rotation-row .position { display:none !important; }
+body #rotation .rotation-row .name, body.show-2 #rotation .name,
+body.show-4 #rotation .name, body.show-6 #rotation .name {
+ display:block !important; width:100% !important; padding:0 !important; margin:0 !important;
+ text-align:center !important; font-size:clamp(30px,5.1vh,56px) !important;
+ line-height:1.07 !important; white-space:normal !important; overflow-wrap:break-word !important; }
+body.show-4 #rotation .name { font-size:clamp(34px,5.8vh,62px) !important; }
+body.show-2 #rotation .name { font-size:clamp(40px,7vh,74px) !important; }
+body.show-2, body.show-4, body.show-6 { overflow-y:auto !important; }
+body footer { bottom:8px !important; }
+@media (max-height:700px) {
+ body h1 {font-size:6vh !important;}
+ body .venue-name {font-size:3.3vh !important;}
+ body #rotation .rotation-row .name {font-size:clamp(26px,4.6vh,49px) !important;}
+ body.show-4 #rotation .name {font-size:5.4vh !important;}
+}
+
 </style>
 </head>
 
@@ -3158,10 +3201,7 @@ body.show-6 {
           rotationHtml;
 
 
-        fitSingerBoxes(
-          rotation,
-          tvDisplayCount
-        );
+        // TV row widths are controlled by the single responsive stylesheet.
 
       }
 
@@ -3197,79 +3237,6 @@ body.show-6 {
   </script>
 
 
-
-
-<!-- Rabbit Run TV display: consolidated layout, no viewport scaling -->
-<style id="rabbit-run-clean-tv-layout">
-  html, body { width: 100%; min-height: 100%; overflow-x: hidden; }
-  body .wrap {
-    position: relative !important;
-    left: auto !important;
-    top: auto !important;
-    transform: none !important;
-    width: min(96vw, 1600px) !important;
-    max-width: 96vw !important;
-    margin: 0 auto !important;
-    padding: 4px 8px 68px !important;
-  }
-  body header { margin-bottom: 4px !important; padding-top: 0 !important; }
-  body h1 { font-size: clamp(38px, 6.5vh, 90px) !important; line-height: 1.02 !important; }
-  body .venue-name { font-size: clamp(22px, 3.6vh, 46px) !important; min-height: 0 !important; margin-top: 0 !important; }
-  body .up-next-box { margin: 4px auto !important; padding: 5px 14px !important; border-width: 4px !important; }
-  body .up-next-name, body.show-6 .up-next-name, body.show-4 .up-next-name, body.show-2 .up-next-name {
-    font-size: clamp(28px, 5vh, 60px) !important;
-    line-height: 1.05 !important;
-    overflow-wrap: anywhere;
-  }
-  body .rotation-title { margin: 3px 0 !important; }
-  body #rotation, body.show-2 #rotation, body.show-4 #rotation, body.show-6 #rotation {
-    display: grid !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    justify-items: center !important;
-    gap: clamp(3px, .65vh, 7px) !important;
-  }
-  body #rotation .rotation-row, body #rotation.display-2 .rotation-row,
-  body #rotation.display-4 .rotation-row, body #rotation.display-6 .rotation-row,
-  body.show-2 #rotation .rotation-row, body.show-4 #rotation .rotation-row,
-  body.show-6 #rotation .rotation-row {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    width: min(74vw, 1150px) !important;
-    max-width: 100% !important;
-    min-height: 0 !important;
-    margin: 0 auto !important;
-    padding: clamp(3px, .55vh, 6px) 14px !important;
-    border-width: 2px !important;
-    border-radius: 8px !important;
-    background: rgba(15,23,42,.56) !important;
-    box-sizing: border-box !important;
-  }
-  body #rotation .rotation-row .position { display: none !important; }
-  body #rotation .rotation-row .name,
-  body.show-2 #rotation .name, body.show-4 #rotation .name, body.show-6 #rotation .name {
-    display: block !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    text-align: center !important;
-    font-size: clamp(27px, 4.5vh, 48px) !important;
-    line-height: 1.05 !important;
-    white-space: normal !important;
-    overflow-wrap: break-word !important;
-  }
-  body.show-4 #rotation .name { font-size: clamp(32px, 5.4vh, 58px) !important; }
-  body.show-2 #rotation .name { font-size: clamp(38px, 6.4vh, 72px) !important; }
-  body.show-6, body.show-4, body.show-2 { overflow-y: auto !important; }
-  body footer { bottom: 8px !important; }
-  @media (max-height: 650px) {
-    body h1 { font-size: 6vh !important; }
-    body .venue-name { font-size: 3.2vh !important; }
-    body #rotation .rotation-row .name { font-size: clamp(24px, 4.1vh, 42px) !important; }
-  }
-</style>
 
 </body>
 
