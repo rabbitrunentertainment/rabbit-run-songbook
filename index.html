@@ -516,6 +516,23 @@ input {
   }
 }
 
+
+/* CUSTOMER SONGBOOK BROWSING */
+.browse-panel{margin:10px 0 20px;padding:18px;border:2px solid #9c58ef;border-radius:18px;background:linear-gradient(135deg,#21102e,#101b37);text-align:center;box-shadow:0 0 20px rgba(123,57,217,.22)}
+.browse-panel h2{margin:0 0 7px;font-size:clamp(21px,5vw,29px);color:#fff}
+.browse-panel p{margin:0 0 14px;color:#e2d9f5;font-size:15px}
+.browse-toggle{width:100%;max-width:520px;min-height:58px;border:0;border-radius:14px;background:linear-gradient(90deg,var(--pink),var(--purple),var(--blue));color:white;font-size:20px;font-weight:900;cursor:pointer}
+.browse-controls{margin-top:18px}
+.browse-mode{display:flex;gap:8px;justify-content:center;margin-bottom:16px}
+.browse-mode button{flex:1;max-width:230px;padding:13px 8px;border:2px solid #704a9e;border-radius:10px;background:#151528;color:#fff;font-size:16px;font-weight:bold;cursor:pointer}
+.browse-mode button.active{background:#7b39d9;border-color:#eaa1f3}
+.browse-letters{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+.browse-letters button{min-width:0;min-height:43px;padding:4px 0;border:1px solid #6a5288;border-radius:8px;background:#191b35;color:#fff;font-size:17px;font-weight:800;cursor:pointer}
+.browse-letters button.active{background:#d42fc5;border-color:#f7a2ef}
+.browse-help{margin:12px 0 0!important;font-size:13px!important}
+.browse-more{display:block;width:min(420px,100%);margin:18px auto;padding:15px;border:0;border-radius:12px;background:#7b39d9;color:white;font-size:17px;font-weight:bold;cursor:pointer}
+@media(max-width:430px){.browse-panel{padding:13px}.browse-letters{gap:5px}.browse-letters button{min-height:39px;font-size:15px}}
+
 </style>
 </head>
 
@@ -598,6 +615,22 @@ input {
   >
 
 </div>
+
+<!-- Browsing is optional; normal search stays available. -->
+<section class="browse-panel" aria-label="Browse the karaoke songbook">
+  <h2>🎶 Don't Know What to Sing?</h2>
+  <p>Browse our songbook and find your next favorite!</p>
+  <button id="browseToggle" class="browse-toggle" type="button" aria-expanded="false">📖 BROWSE SONGBOOK</button>
+  <div id="browseControls" class="browse-controls" hidden>
+    <div class="browse-mode" aria-label="Browse by">
+      <button id="browseByTitle" type="button" class="active" aria-pressed="true">🎵 Song Title</button>
+      <button id="browseByArtist" type="button" aria-pressed="false">🎤 Artist</button>
+    </div>
+    <p>Choose a letter to see the songs:</p>
+    <div id="browseLetters" class="browse-letters" aria-label="Choose a letter"></div>
+    <p class="browse-help">Scroll through the songs below and tap Request This Song!</p>
+  </div>
+</section>
 
 <div
   id="status"
@@ -1018,99 +1051,131 @@ function normalizeSearchText(value) {
 }
 
 
-function render() {
+/* Browse state is separate from search and uses the same request buttons. */
+let browsing = false;
+let browseMode = 'title';
+let browseLetter = '';
+let browseVisible = 60;
+const browseToggle = document.getElementById('browseToggle');
+const browseControls = document.getElementById('browseControls');
+const browseLetters = document.getElementById('browseLetters');
+const browseByTitle = document.getElementById('browseByTitle');
+const browseByArtist = document.getElementById('browseByArtist');
 
+browseLetters.innerHTML = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(letter =>
+  `<button type="button" data-letter="${letter}">${letter}</button>`
+).join('');
+
+browseToggle.addEventListener('click', () => {
+  browsing = !browsing;
+  browseControls.hidden = !browsing;
+  browseToggle.setAttribute('aria-expanded', String(browsing));
+  browseToggle.textContent = browsing ? '✕ CLOSE SONGBOOK' : '📖 BROWSE SONGBOOK';
+  if (browsing) {
+    q.value = '';
+    if (!browseLetter) browseLetter = 'A';
+    browseVisible = 60;
+  }
+  updateBrowseButtons();
+  render();
+});
+
+function updateBrowseButtons() {
+  browseByTitle.classList.toggle('active', browseMode === 'title');
+  browseByArtist.classList.toggle('active', browseMode === 'artist');
+  browseByTitle.setAttribute('aria-pressed', String(browseMode === 'title'));
+  browseByArtist.setAttribute('aria-pressed', String(browseMode === 'artist'));
+  browseLetters.querySelectorAll('button').forEach(button => {
+    button.classList.toggle('active', button.dataset.letter === browseLetter);
+  });
+}
+
+function changeBrowseMode(mode) {
+  browseMode = mode;
+  browseVisible = 60;
+  updateBrowseButtons();
+  render();
+}
+browseByTitle.addEventListener('click', () => changeBrowseMode('title'));
+browseByArtist.addEventListener('click', () => changeBrowseMode('artist'));
+browseLetters.addEventListener('click', event => {
+  const button = event.target.closest('button[data-letter]');
+  if (!button) return;
+  browseLetter = button.dataset.letter;
+  browseVisible = 60;
+  updateBrowseButtons();
+  render();
+});
+
+function songCards(found) {
+  return found.map(song => `
+    <div class="song">
+      <b>${escapeHtml(song.title)}</b>
+      <span>${escapeHtml(song.artist)}</span>
+      <button class="live-song-request-button" type="button"
+        data-title="${encodeURIComponent(song.title)}"
+        data-artist="${encodeURIComponent(song.artist)}"
+        ${liveRequestsOpen ? '' : 'disabled'}>
+        ${liveRequestsOpen ? 'Request This Song' : 'Requests Closed'}
+      </button>
+    </div>
+  `).join('');
+}
+
+function render() {
   const query = q.value.trim();
   const term = normalizeSearchText(query);
   const terms = query.split(/\s+/).map(normalizeSearchText).filter(Boolean);
-
-
   results.innerHTML = '';
 
+  if (browsing) {
+    if (!songs.length) {
+      status.textContent = 'Loading song book...';
+      return;
+    }
+    const field = browseMode === 'artist' ? 'artist' : 'title';
+    const matches = songs.filter(song =>
+      String(song[field] || '').trim().toUpperCase().startsWith(browseLetter)
+    ).sort((a,b) =>
+      String(a[field] || '').localeCompare(String(b[field] || '')) ||
+      String(a.title || '').localeCompare(String(b.title || ''))
+    );
+    const shown = matches.slice(0, browseVisible);
+    status.textContent = `${matches.length.toLocaleString()} songs ${browseMode === 'artist' ? 'by artists' : 'with titles'} starting with ${browseLetter}`;
+    results.innerHTML = songCards(shown);
+    if (matches.length > shown.length) {
+      results.insertAdjacentHTML('beforeend',
+        `<button type="button" id="browseMore" class="browse-more">Show More Songs (${(matches.length-shown.length).toLocaleString()} remaining)</button>`
+      );
+    }
+    return;
+  }
 
   if (term.length < 2) {
-
-    status.textContent =
-      songs.length
-
-        ? `${songs.length.toLocaleString()} songs ready to search`
-
-        : 'Loading song book...';
-
+    status.textContent = songs.length
+      ? `${songs.length.toLocaleString()} songs ready to search`
+      : 'Loading song book...';
     return;
-
   }
-
-
   const found = [];
-
-
   for (const song of songs) {
-
-    const searchable =
-      normalizeSearchText(
-        `${song.artist} ${song.title}`
-      );
-
-
-    if (
-      terms.every(word => searchable.includes(word))
-    ) {
-
+    const searchable = normalizeSearchText(`${song.artist} ${song.title}`);
+    if (terms.every(word => searchable.includes(word))) {
       found.push(song);
-
-
-      if (
-        found.length >= 100
-      ) {
-
-        break;
-
-      }
-
+      if (found.length >= 100) break;
     }
-
   }
-
-
-  status.textContent =
-    found.length
-
-      ? `Showing ${found.length}${found.length === 100 ? '+' : ''} matches`
-
-      : 'No matches found';
-
-
-  results.innerHTML =
-    found.map(song => `
-
-      <div class="song">
-
-        <b>
-          ${escapeHtml(song.title)}
-        </b>
-
-        <span>
-          ${escapeHtml(song.artist)}
-        </span>
-
-        <button
-          class="live-song-request-button"
-          type="button"
-          data-title="${encodeURIComponent(song.title)}"
-          data-artist="${encodeURIComponent(song.artist)}"
-        >
-          ${liveRequestsOpen
-            ? 'Request This Song'
-            : 'Requests Closed'}
-        </button>
-
-      </div>
-
-    `).join('');
-
+  status.textContent = found.length
+    ? `Showing ${found.length}${found.length === 100 ? '+' : ''} matches`
+    : 'No matches found';
+  results.innerHTML = songCards(found);
 }
 
+results.addEventListener('click', event => {
+  if (!event.target.closest('#browseMore')) return;
+  browseVisible += 60;
+  render();
+});
 
 /* =========================
    SEND REGULAR KARAOKE REQUEST
@@ -1679,6 +1744,12 @@ let timer;
 q.addEventListener(
   'input',
   () => {
+    if (browsing && q.value.trim()) {
+      browsing = false;
+      browseControls.hidden = true;
+      browseToggle.setAttribute('aria-expanded', 'false');
+      browseToggle.textContent = '📖 BROWSE SONGBOOK';
+    }
 
     clearTimeout(
       timer
