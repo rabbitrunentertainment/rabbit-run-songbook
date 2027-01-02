@@ -530,6 +530,10 @@ input {
 .browse-letters button{min-width:0;min-height:43px;padding:4px 0;border:1px solid #6a5288;border-radius:8px;background:#191b35;color:#fff;font-size:17px;font-weight:800;cursor:pointer}
 .browse-letters button.active{background:#d42fc5;border-color:#f7a2ef}
 .browse-help{margin:12px 0 0!important;font-size:13px!important}
+.browse-artist-back{display:block;margin:0 0 14px;padding:11px 16px;border:1px solid #9c58ef;border-radius:10px;background:#211536;color:white;font-weight:bold;cursor:pointer}
+.browse-artist-name{font-size:21px;font-weight:bold;margin:8px 0 14px;text-align:center}
+.browse-artist-item{display:flex;width:100%;justify-content:space-between;align-items:center;text-align:left;padding:16px;margin:0 0 9px;border:1px solid #41436c;border-radius:12px;background:#15192e;color:#fff;font-size:18px;font-weight:bold;cursor:pointer}
+.browse-artist-item small{color:#b9b8c7;font-size:13px;font-weight:normal;margin-left:10px}
 .browse-more{display:block;width:min(420px,100%);margin:18px auto;padding:15px;border:0;border-radius:12px;background:#7b39d9;color:white;font-size:17px;font-weight:bold;cursor:pointer}
 @media(max-width:430px){.browse-panel{padding:13px}.browse-letters{gap:5px}.browse-letters button{min-height:39px;font-size:15px}}
 
@@ -628,7 +632,7 @@ input {
     </div>
     <p>Choose a letter to see the songs:</p>
     <div id="browseLetters" class="browse-letters" aria-label="Choose a letter"></div>
-    <p class="browse-help">Scroll through the songs below and tap Request This Song!</p>
+    <p class="browse-help">Choose a letter, then pick an artist or song to explore.</p>
   </div>
 </section>
 
@@ -1056,6 +1060,7 @@ let browsing = false;
 let browseMode = 'title';
 let browseLetter = '';
 let browseVisible = 60;
+let selectedBrowseArtist = null;
 const browseToggle = document.getElementById('browseToggle');
 const browseControls = document.getElementById('browseControls');
 const browseLetters = document.getElementById('browseLetters');
@@ -1075,6 +1080,7 @@ browseToggle.addEventListener('click', () => {
     q.value = '';
     if (!browseLetter) browseLetter = 'A';
     browseVisible = 60;
+    selectedBrowseArtist = null;
   }
   updateBrowseButtons();
   render();
@@ -1092,6 +1098,7 @@ function updateBrowseButtons() {
 
 function changeBrowseMode(mode) {
   browseMode = mode;
+  selectedBrowseArtist = null;
   browseVisible = 60;
   updateBrowseButtons();
   render();
@@ -1102,6 +1109,7 @@ browseLetters.addEventListener('click', event => {
   const button = event.target.closest('button[data-letter]');
   if (!button) return;
   browseLetter = button.dataset.letter;
+  selectedBrowseArtist = null;
   browseVisible = 60;
   updateBrowseButtons();
   render();
@@ -1133,20 +1141,59 @@ function render() {
       status.textContent = 'Loading song book...';
       return;
     }
-    const field = browseMode === 'artist' ? 'artist' : 'title';
-    const matches = songs.filter(song =>
-      String(song[field] || '').trim().toUpperCase().startsWith(browseLetter)
-    ).sort((a,b) =>
-      String(a[field] || '').localeCompare(String(b[field] || '')) ||
-      String(a.title || '').localeCompare(String(b.title || ''))
-    );
-    const shown = matches.slice(0, browseVisible);
-    status.textContent = `${matches.length.toLocaleString()} songs ${browseMode === 'artist' ? 'by artists' : 'with titles'} starting with ${browseLetter}`;
-    results.innerHTML = songCards(shown);
-    if (matches.length > shown.length) {
-      results.insertAdjacentHTML('beforeend',
-        `<button type="button" id="browseMore" class="browse-more">Show More Songs (${(matches.length-shown.length).toLocaleString()} remaining)</button>`
-      );
+    if (browseMode === 'artist') {
+      // Group songs by their artist, rather than displaying every song at once.
+      const artistGroups = new Map();
+      for (const song of songs) {
+        const name = String(song.artist || '').trim();
+        if (!name || !name.toUpperCase().startsWith(browseLetter)) continue;
+        const key = name.toLocaleLowerCase();
+        if (!artistGroups.has(key)) artistGroups.set(key, {name, songs: []});
+        artistGroups.get(key).songs.push(song);
+      }
+      if (selectedBrowseArtist !== null) {
+        const group = artistGroups.get(selectedBrowseArtist);
+        if (!group) {
+          selectedBrowseArtist = null;
+          render();
+          return;
+        }
+        const sortedSongs = group.songs.slice().sort((a,b) =>
+          String(a.title || '').localeCompare(String(b.title || ''))
+        );
+        const shown = sortedSongs.slice(0, browseVisible);
+        status.textContent = `${group.name} • ${sortedSongs.length.toLocaleString()} songs`;
+        results.innerHTML = `<button type="button" class="browse-artist-back" id="browseArtistBack">← Back to Artists</button>` +
+          `<div class="browse-artist-name">${escapeHtml(group.name)}</div>` + songCards(shown);
+        if (sortedSongs.length > shown.length) {
+          results.insertAdjacentHTML('beforeend',
+            `<button type="button" id="browseMore" class="browse-more">Show More Songs (${(sortedSongs.length-shown.length).toLocaleString()} remaining)</button>`
+          );
+        }
+      } else {
+        const artists = [...artistGroups.values()].sort((a,b) => a.name.localeCompare(b.name));
+        status.textContent = `${artists.length.toLocaleString()} artists starting with ${browseLetter}`;
+        results.innerHTML = artists.slice(0, browseVisible).map(group =>
+          `<button type="button" class="browse-artist-item" data-browse-artist="${encodeURIComponent(group.name.toLocaleLowerCase())}"><span>${escapeHtml(group.name)}</span><small>${group.songs.length} songs ›</small></button>`
+        ).join('') || '<p class="status">No artists found for this letter.</p>';
+        if (artists.length > browseVisible) {
+          results.insertAdjacentHTML('beforeend',
+            `<button type="button" id="browseMore" class="browse-more">Show More Artists (${(artists.length-browseVisible).toLocaleString()} remaining)</button>`
+          );
+        }
+      }
+    } else {
+      const matches = songs.filter(song =>
+        String(song.title || '').trim().toUpperCase().startsWith(browseLetter)
+      ).sort((a,b) => String(a.title || '').localeCompare(String(b.title || '')));
+      const shown = matches.slice(0, browseVisible);
+      status.textContent = `${matches.length.toLocaleString()} song titles starting with ${browseLetter}`;
+      results.innerHTML = songCards(shown);
+      if (matches.length > shown.length) {
+        results.insertAdjacentHTML('beforeend',
+          `<button type="button" id="browseMore" class="browse-more">Show More Songs (${(matches.length-shown.length).toLocaleString()} remaining)</button>`
+        );
+      }
     }
     return;
   }
@@ -1172,9 +1219,23 @@ function render() {
 }
 
 results.addEventListener('click', event => {
-  if (!event.target.closest('#browseMore')) return;
-  browseVisible += 60;
-  render();
+  if (event.target.closest('#browseArtistBack')) {
+    selectedBrowseArtist = null;
+    browseVisible = 60;
+    render();
+    return;
+  }
+  const artistButton = event.target.closest('[data-browse-artist]');
+  if (artistButton) {
+    selectedBrowseArtist = decodeURIComponent(artistButton.dataset.browseArtist);
+    browseVisible = 60;
+    render();
+    return;
+  }
+  if (event.target.closest('#browseMore')) {
+    browseVisible += 60;
+    render();
+  }
 });
 
 /* =========================
