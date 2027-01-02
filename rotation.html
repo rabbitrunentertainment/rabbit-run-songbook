@@ -3250,11 +3250,11 @@ body.show-6 {
   body .wrap { padding-bottom: 0 !important; }
 
   /* TV readability: use more of the available horizontal space. */
-  body .wrap { width: min(1400px, 90vw) !important; }
+  body .wrap { width: min(1700px, 96vw) !important; }
   #rotation .rotation-row {
-    width: max(var(--rotation-row-width, 560px), min(680px, 76vw)) !important;
+    width: min(100%, max(var(--rotation-row-width, 560px), 88vw)) !important;
     max-width: 100% !important;
-    grid-template-columns: 52px minmax(0, 1fr) !important;
+    grid-template-columns: 64px minmax(0, 1fr) !important;
   }
   #rotation .name {
     padding-right: 0 !important;
@@ -3264,7 +3264,12 @@ body.show-6 {
     word-break: normal !important;
     line-height: 1.08 !important;
   }
-  /* Allow a modest enlargement when the TV has enough room. */
+  /* Wider, clearer names in all TV display modes. */
+  body.show-6 #rotation .name { font-size: clamp(36px, 4.4vw, 60px) !important; }
+  body.show-4 #rotation .name { font-size: clamp(44px, 5.1vw, 70px) !important; }
+  body.show-2 #rotation .name { font-size: clamp(52px, 6vw, 82px) !important; }
+  #rotation .rotation-row { padding-left: 16px !important; padding-right: 16px !important; }
+  /* Auto-fit still protects the bottom of the TV from being cut off. */
   /* Avoid names and recruiting messages poking outside their boxes. */
   #rotation .rotation-row { min-width: 0 !important; }
   #rotation .name { min-width: 0 !important; overflow-wrap: anywhere; }
