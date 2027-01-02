@@ -1239,6 +1239,31 @@ body #rotation .rotation-row .position { display: none !important; }
   body #rotation .rotation-row .name { font-size: clamp(28px, 5.4vh, 54px) !important; }
 }
 
+
+/* TV finishing adjustments: subtle blue panels and prominent current singer. */
+body #rotation .rotation-row,
+body #rotation.display-2 .rotation-row,
+body #rotation.display-4 .rotation-row,
+body #rotation.display-6 .rotation-row,
+body.show-2 #rotation .rotation-row,
+body.show-4 #rotation .rotation-row,
+body.show-6 #rotation .rotation-row {
+  background: rgba(24, 70, 155, .48) !important;
+  border-color: rgba(145, 185, 255, .85) !important;
+}
+body .up-next-name,
+body.show-2 .up-next-name,
+body.show-4 .up-next-name,
+body.show-6 .up-next-name {
+  font-size: clamp(42px, 7.5vh, 88px) !important;
+  line-height: 1.08 !important;
+  overflow-wrap: anywhere;
+}
+body .up-next-box {
+  padding: 8px 18px !important;
+  max-width: calc(100vw - 36px) !important;
+}
+
 </style>
 </head>
 
